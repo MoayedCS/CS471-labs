@@ -5,7 +5,7 @@ from .models import Book , Product
 from django.db.models import Q, Count, Sum, Avg, Max, Min
 from .forms import BookForm , ProductForm
 from apps.usermodule.models import Student, Address , Student2
-from apps.usermodule.forms import StudentForm , Student2Form
+from apps.usermodule.forms import Student2Form
 from django.contrib.auth.decorators import login_required
 def index(request):
        return render(request, "bookmodule/index.html")
@@ -166,26 +166,34 @@ def lab10_liststudents(request):
 @login_required
 def lab10_addstudent(request):
     if request.method == "POST":
-        form = StudentForm(request.POST)
-        if form.is_valid():
-            form.save()
-            return redirect('lab10_liststudents')
-    else:
-        form = StudentForm()
-    return render(request, 'bookmodule/lab10_student_form.html', {'form': form, 'action': 'Add'})
+        name = request.POST.get('name')
+        age = request.POST.get('age')
+        address_id = request.POST.get('address')
+
+        Student.objects.create(
+            name=name,
+            age=age,
+            address=Address.objects.get(id=address_id)
+        )
+        return redirect('lab10_liststudents')
+
+    addresses = Address.objects.all()
+    return render(request, 'bookmodule/lab10_student_form.html', {'addresses': addresses, 'action': 'Add'})
 
 
 @login_required
 def lab10_editstudent(request, id):
     student = Student.objects.get(id=id)
+
     if request.method == "POST":
-        form = StudentForm(request.POST, instance=student)
-        if form.is_valid():
-            form.save()
-            return redirect('lab10_liststudents')
-    else:
-        form = StudentForm(instance=student)
-    return render(request, 'bookmodule/lab10_student_form.html', {'form': form, 'action': 'Edit'})
+        student.name = request.POST.get('name')
+        student.age = request.POST.get('age')
+        student.address = Address.objects.get(id=request.POST.get('address'))
+        student.save()
+        return redirect('lab10_liststudents')
+
+    addresses = Address.objects.all()
+    return render(request, 'bookmodule/lab10_student_form.html', {'student': student, 'addresses': addresses, 'action': 'Edit'})
 
 
 @login_required
@@ -234,7 +242,6 @@ def lab10_listproducts(request):
     products = Product.objects.all()
     return render(request, 'bookmodule/lab10_products_list.html', {'products': products})
 
-
 @login_required
 def lab10_addproduct(request):
     if request.method == "POST":
@@ -245,7 +252,6 @@ def lab10_addproduct(request):
     else:
         form = ProductForm()
     return render(request, 'bookmodule/lab10_product_form.html', {'form': form, 'action': 'Add'})
-
 
 @login_required
 def lab10_editproduct(request, id):
@@ -258,7 +264,6 @@ def lab10_editproduct(request, id):
     else:
         form = ProductForm(instance=product)
     return render(request, 'bookmodule/lab10_product_form.html', {'form': form, 'action': 'Edit'})
-
 
 @login_required
 def lab10_deleteproduct(request, id):
